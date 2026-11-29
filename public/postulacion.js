@@ -1,3 +1,5 @@
+import { entregarSesionFuncionario, validarAccesoPortal } from './sesion-portal.js';
+
 const porId = id => document.getElementById(id);
 const inicio = porId('inicio');
 const sesion = porId('sesion');
@@ -340,12 +342,18 @@ sesion.addEventListener('submit', async evento => {
     if (login.estado !== 201 || !login.cuerpo?.token) {
       return mostrar(aviso, mensaje(login.cuerpo, 'No pudimos iniciar sesión.'));
     }
-    const validacion = await api('/api/adopciones/acceso/vecino', { bearer: login.cuerpo.token });
-    if (validacion.estado === 403) return mostrar(aviso, 'Solo las cuentas con perfil vecino pueden postular.');
-    if (validacion.estado !== 200 || validacion.cuerpo?.perfil !== 'vecino' || !validacion.cuerpo.rut) {
+    const { perfil, token: bearer } = login.cuerpo;
+    const validacion = await validarAccesoPortal(api, login.cuerpo);
+    if (!validacion || validacion.estado === 403) return mostrar(aviso, 'Tu perfil no tiene acceso a este portal.');
+    if (validacion.estado !== 200 || validacion.cuerpo?.perfil !== perfil || !validacion.cuerpo.rut) {
       return mostrar(aviso, mensaje(validacion.cuerpo, 'No pudimos validar tu sesión.'));
     }
-    token = login.cuerpo.token;
+    if (perfil === 'funcionario') {
+      entregarSesionFuncionario(window.sessionStorage, bearer);
+      window.location.replace('/funcionario.html');
+      return;
+    }
+    token = bearer;
     postulanteRut = validacion.cuerpo.rut;
     reiniciarFiltros();
     inicio.hidden = true;
