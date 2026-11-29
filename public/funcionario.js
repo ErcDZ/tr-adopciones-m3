@@ -1,4 +1,6 @@
 
+import { tomarSesionFuncionario } from './sesion-portal.js';
+
 let token = '';
 let postulacionActual = null;
 let paginaActual = 1;
@@ -34,6 +36,7 @@ async function peticion(ruta, opciones = {}) {
 
   const datos = await respuesta.json();
 
+  if (respuesta.status === 401 && token) salirDelPanel();
   if (!respuesta.ok) {
     throw new Error(
       datos.error?.mensaje || 'Ocurrió un error'
@@ -43,25 +46,10 @@ async function peticion(ruta, opciones = {}) {
   return datos;
 }
 
-// INICIAR SESION
-document.getElementById('sesion').addEventListener('submit', async evento => {
-  evento.preventDefault();
-  mensaje('');
-
-  const formulario = new FormData(evento.target);
-
+async function abrirPanel() {
   try {
-    const sesion = await peticion('/api/nucleo/sesiones', {
-      method: 'POST',
-      body: JSON.stringify({
-        rut: formulario.get('rut'),
-        clave: formulario.get('clave')
-      })
-    });
-
-    token = sesion.token;
-
-    // Comprobar que realmente sea funcionario
+    token = tomarSesionFuncionario(window.sessionStorage);
+    if (!token) return salirDelPanel();
     await peticion('/api/adopciones/acceso/funcionario');
 
     inicio.hidden = true;
@@ -77,7 +65,7 @@ document.getElementById('sesion').addEventListener('submit', async evento => {
     salir.hidden = true;
     mensaje(error.message);
   }
-});
+}
 
 // LISTAR POSTULACIONES
 async function cargarPostulaciones() {
@@ -302,16 +290,13 @@ document.getElementById('volver').addEventListener('click', () => {
 });
 
 // CERRAR SESION
-salir.addEventListener('click', () => {
+function salirDelPanel() {
   token = '';
-  postulacionActual = null;
-  paginaActual = 1;
-
-  inicio.hidden = false;
   administracion.hidden = true;
   evaluacion.hidden = true;
   salir.hidden = true;
+  window.location.replace('/');
+}
 
-  document.getElementById('sesion').reset();
-  mensaje('');
-});
+salir.addEventListener('click', salirDelPanel);
+abrirPanel();
