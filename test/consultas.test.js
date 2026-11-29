@@ -125,6 +125,23 @@ test('403: vecino no puede listar postulaciones de otro RUT', async () => {
   assert.equal(cuerpo.error.codigo, 'ACCESO_DENEGADO');
 });
 
+test('Mis postulaciones pagina exclusivamente los registros del RUT autenticado', async () => {
+  const primera = await consultar(`/api/adopciones/postulaciones?postulanteRut=${rut1}&page=1&limit=1`);
+  assert.equal(primera.status, 200);
+  const datos = await primera.json();
+  assert.equal(datos.page, 1);
+  assert.equal(datos.limit, 1);
+  assert.equal(datos.total, 1);
+  assert.deepEqual(datos.datos.map(item => item.postulacionID), [id1]);
+
+  const segunda = await consultar(`/api/adopciones/postulaciones?postulanteRut=${rut1}&page=2&limit=1`);
+  assert.equal(segunda.status, 200);
+  const vacia = await segunda.json();
+  assert.equal(vacia.page, 2);
+  assert.equal(vacia.total, 1);
+  assert.deepEqual(vacia.datos, []);
+});
+
 
 test('403: vecino no puede consultar ID de otro RUT', async () => {
   const res = await consultar(`/api/adopciones/postulaciones/${id2}`);

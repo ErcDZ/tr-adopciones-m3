@@ -168,6 +168,14 @@ Los errores siguen el contrato del núcleo. Por ejemplo:
 
 
 
+## Mis postulaciones y concreción
+
+Desde el inicio, el vecino puede abrir **Mis postulaciones**. La vista consulta `GET /api/adopciones/postulaciones?postulanteRut=...&page=1&limit=5` con el RUT confirmado por el núcleo. El catálogo acepta también `GET /api/adopciones/catalogo`.
+
+El funcionario abre `/funcionario.html`. Para una postulación aprobada, confirma el retiro y el acta. El panel envía `PATCH /api/adopciones/postulaciones/:postulacionId` con `{"estado":"adopcion_concretada","retiroFisicoConfirmado":true,"actaFirmada":true}`. Adopciones solicita el cambio de tutor con el Bearer del funcionario y confirma la transacción de MongoDB tras una respuesta válida de M1. El M1 simulado responde sin persistir el tutor. MongoDB y M1 no comparten una transacción.
+
+Las verificaciones de escritura de evaluación y concreción requieren una postulación ficticia desechable en una base aislada. Obtén su identificador del alta antes de ejecutar las transiciones. Para el caso de rechazo HU-02 en el manifiesto, usa la sesión ficticia con prohibición de tenencia indicada en el cuerpo.
+
 ## Cómo funciona
 
 
@@ -262,7 +270,7 @@ Configura `MONGODB_URI` en el entorno local con un replica set o un clúster de 
 
 - `M1_URL` es el origen HTTP del registro. Si se omite, se usa `NUCLEO_URL`. El ZIP del núcleo no incluye el registro simulado. Si usas el ZIP para autenticación, configura por separado el origen del registro y un token que el registro acepte.
 
-- `M1_TOKEN` es un token Bearer de servicio (solo el valor del token) autorizado para consultar los animales del catálogo. Guárdalo exclusivamente en el servidor y renuévalo antes de que expire. Si se omite, se reenvía el token del vecino y aplican las restricciones de propiedad del simulador. Una respuesta de acceso denegado del registro se traduce en `503` para esa verificación. Usa el servicio y las cuentas autorizadas por el equipo.
+- `M1_TOKEN` es un token Bearer de servicio (solo el valor del token) autorizado para consultar los animales del catálogo. Guárdalo exclusivamente en el servidor y renuévalo antes de que expire. Si se omite, se reenvía el token del vecino y aplican las restricciones de propiedad del simulador. Con el Bearer de sesión se conservan los rechazos `401` y `403` del registro. Los fallos de disponibilidad devuelven `503`. Usa el servicio y las cuentas autorizadas por el equipo.
 
 
 

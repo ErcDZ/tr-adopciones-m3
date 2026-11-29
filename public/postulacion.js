@@ -1,7 +1,9 @@
 const porId = id => document.getElementById(id);
 const inicio = porId('inicio');
 const sesion = porId('sesion');
+const menuVecino = porId('menu-vecino');
 const catalogo = porId('catalogo');
+const misPostulaciones = porId('mis-postulaciones');
 const solicitud = porId('solicitud');
 const formulario = porId('postulacion');
 const aviso = porId('aviso');
@@ -17,6 +19,7 @@ const navPaginacion = porId('paginacion-catalogo');
 const botonAnterior = porId('pagina-anterior');
 const botonSiguiente = porId('pagina-siguiente');
 const infoPagina = porId('info-pagina');
+const recargarPostulaciones = porId('recargar-postulaciones');
 
 let token;
 let postulanteRut;
@@ -24,11 +27,24 @@ let animalID;
 let paginaActual = 1;
 let limiteActual = 10;
 let especieActual = '';
+let paginaPostulaciones = 1;
+let consultaPostulaciones = 0;
+const LIMITE_POR_PAGINA = 5;
 
 const conflictos = new Map([
   ['LIMITE_POSTULACIONES', 'Ya tienes el máximo de dos postulaciones.'],
   ['PROHIBICION_TENENCIA', 'Existe una prohibición de tenencia asociada a tu cuenta.'],
   ['ANIMAL_NO_DISPONIBLE', 'El animal ya no está disponible para adopción.'],
+]);
+
+const etiquetasEstado = new Map([
+  ['recibida', 'Recibida'],
+  ['en_evaluacion', 'En evaluación'],
+  ['en_evaluación', 'En evaluación'],
+  ['aprobada', 'Aprobada'],
+  ['rechazada', 'Rechazada'],
+  ['cancelada', 'Cancelada'],
+  ['adopcion_concretada', 'Adopción concretada'],
 ]);
 
 function mostrar(elemento, texto = '') {
@@ -63,13 +79,22 @@ function reiniciarFiltros() {
   selectLimit.value = '10';
 }
 
+function ocultarVistas() {
+  catalogo.hidden = true;
+  misPostulaciones.hidden = true;
+  solicitud.hidden = true;
+}
+
 function cerrarSesion(texto) {
   token = undefined;
   postulanteRut = undefined;
   animalID = undefined;
   reiniciarFiltros();
+  paginaPostulaciones = 1;
   formulario.reset();
-  catalogo.hidden = solicitud.hidden = salir.hidden = navPaginacion.hidden = true;
+  ocultarVistas();
+  menuVecino.hidden = true;
+  navPaginacion.hidden = true;
   inicio.hidden = false;
   mostrar(estadoCatalogo);
   mostrar(resultado);
@@ -78,6 +103,91 @@ function cerrarSesion(texto) {
 
 salir.addEventListener('click', () => cerrarSesion());
 recargar.addEventListener('click', cargarCatalogo);
+recargarPostulaciones.addEventListener('click', () => cargarPostulaciones(paginaPostulaciones));
+
+porId('ver-catalogo').addEventListener('click', async () => {
+  if (!token) return;
+  ocultarVistas();
+  mostrar(aviso);
+  mostrar(resultado);
+  catalogo.hidden = false;
+  await cargarCatalogo();
+});
+
+porId('ver-postulaciones').addEventListener('click', async () => {
+  if (!token) return;
+  ocultarVistas();
+  mostrar(aviso);
+  mostrar(resultado);
+  misPostulaciones.hidden = false;
+  await cargarPostulaciones(1);
+});
+
+porId('postulaciones-anterior').addEventListener('click', () => {
+  if (paginaPostulaciones > 1) cargarPostulaciones(paginaPostulaciones - 1);
+});
+
+porId('postulaciones-siguiente').addEventListener('click', () => {
+  cargarPostulaciones(paginaPostulaciones + 1);
+});
+
+async function cargarPostulaciones(pagina = 1) {
+  const activo = token;
+  const consulta = ++consultaPostulaciones;
+  paginaPostulaciones = pagina;
+  const contenedor = porId('lista-postulaciones');
+  const paginacion = porId('paginacion-postulaciones');
+  contenedor.replaceChildren();
+  paginacion.hidden = true;
+  recargarPostulaciones.hidden = true;
+  mostrar(aviso);
+
+  try {
+    const params = new URLSearchParams({ page: pagina, limit: LIMITE_POR_PAGINA, postulanteRut });
+    const ruta = `/api/adopciones/postulaciones?${params}`;
+    const { estado, cuerpo } = await api(ruta, { bearer: activo });
+    if (activo !== token || consulta !== consultaPostulaciones || misPostulaciones.hidden) return;
+    if (estado === 401) return cerrarSesion('Tu sesión expiró. Inicia sesión nuevamente.');
+    if (estado !== 200 || !Array.isArray(cuerpo?.datos)) throw new Error();
+
+    paginaPostulaciones = cuerpo.page;
+    const totalPaginas = Math.max(1, Math.ceil(cuerpo.total / cuerpo.limit));
+
+    if (cuerpo.datos.length === 0) {
+      contenedor.textContent = 'Aún no tienes solicitudes de adopción registradas.';
+      return;
+    }
+
+    for (const item of cuerpo.datos) {
+      const tarjeta = document.createElement('article');
+      const titulo = document.createElement('strong');
+      titulo.textContent = `Animal: ${item.animalID} — Estado: ${etiquetasEstado.get(item.estado) ?? item.estado}`;
+
+      const detalle = document.createElement('p');
+      const fecha = item.fechaCreacion ? new Date(item.fechaCreacion).toLocaleString('es-CL') : 'Sin fecha';
+      detalle.textContent = `Código: ${item.postulacionID} | Fecha: ${fecha} | Vivienda: ${item.viviendaTipo}`;
+
+      tarjeta.append(titulo, detalle);
+      if (item.observaciones) {
+        const obs = document.createElement('p');
+        obs.textContent = `Observaciones: ${item.observaciones}`;
+        tarjeta.append(obs);
+      }
+      contenedor.append(tarjeta);
+    }
+
+    if (cuerpo.total > cuerpo.limit) {
+      porId('postulaciones-info-pagina').textContent = `Página ${paginaPostulaciones} de ${totalPaginas} (${cuerpo.total} solicitudes)`;
+      porId('postulaciones-anterior').disabled = paginaPostulaciones <= 1;
+      porId('postulaciones-siguiente').disabled = paginaPostulaciones >= totalPaginas;
+      paginacion.hidden = false;
+    }
+  } catch {
+    if (activo !== token || consulta !== consultaPostulaciones || misPostulaciones.hidden) return;
+    mostrar(aviso, 'No pudimos cargar tus postulaciones. Intenta nuevamente.');
+    recargarPostulaciones.hidden = false;
+  }
+}
 
 function construirUrlCatalogo() {
   const params = new URLSearchParams();
@@ -239,7 +349,8 @@ sesion.addEventListener('submit', async evento => {
     postulanteRut = validacion.cuerpo.rut;
     reiniciarFiltros();
     inicio.hidden = true;
-    salir.hidden = catalogo.hidden = false;
+    menuVecino.hidden = false;
+    catalogo.hidden = false;
     await cargarCatalogo();
   } catch {
     mostrar(aviso, 'No pudimos conectar con el servicio. Intenta nuevamente.');
