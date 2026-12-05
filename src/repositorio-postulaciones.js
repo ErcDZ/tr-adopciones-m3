@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb';
 
 const ACTIVAS = ['recibida', 'en_evaluación'];
+const ASIGNADAS = ['aprobada', 'adopcion_concretada'];
 
 export async function crearRepositorioPostulaciones(cliente) {
   const db = cliente.db('tr_adopciones');
@@ -46,6 +47,16 @@ export async function crearRepositorioPostulaciones(cliente) {
 
         if (duplicada) {
           return { conflicto: 'POSTULACION_DUPLICADA' };
+        }
+
+        // El M1 simulado no persiste el tutor: MongoDB decide si el animal ya fue asignado.
+        const asignado = await postulaciones.findOne(
+          { animalID: datos.animalID, estado: { $in: ASIGNADAS } },
+          { projection: { _id: 1 }, session: sesion }
+        );
+
+        if (asignado) {
+          return { conflicto: 'ANIMAL_NO_DISPONIBLE' };
         }
 
         const total = await postulaciones.countDocuments(
@@ -115,6 +126,10 @@ export async function crearRepositorioPostulaciones(cliente) {
 
     return { datos, total, pagina, limite };
   };
+
+  // HU-01: ANIMALES CON ADOPCION APROBADA O CONCRETADA (se ocultan del catalogo)
+  guardar.animalesNoDisponibles = () =>
+    postulaciones.distinct('animalID', { estado: { $in: ASIGNADAS } });
 
   // CONSULTAR POSTULACION POR ID
   guardar.buscarPorId = async id => {
