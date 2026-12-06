@@ -64,14 +64,12 @@
       <h3>Habilitación para adoptar</h3>
       <div id="habilitacion"></div>
 
+      <p id="sinTransiciones" hidden>Esta postulación no admite cambios de evaluación.</p>
       <form id="formEvaluacion">
         <label>
           Nuevo estado
           <select name="estado" required>
             <option value="">Seleccionar</option>
-            <option value="en_evaluación">En evaluación</option>
-            <option value="aprobada">Aprobada</option>
-            <option value="rechazada">Rechazada</option>
           </select>
         </label>
 
@@ -86,8 +84,8 @@
         </label>
 
         <button type="submit">Guardar evaluación</button>
-        <button id="volver" type="button">Volver al listado</button>
       </form>
+      <button id="volver" type="button">Volver al listado</button>
     </section>
 
     <dialog id="confirmacionAdopcion" aria-labelledby="tituloConfirmacion">
