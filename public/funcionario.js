@@ -166,6 +166,15 @@ async function abrirEvaluacion(id) {
       'Motivo': postulacion.motivoAdopcion
     };
 
+    // HU-05: resultado de la concreción registrado en MongoDB
+    if (postulacion.estado === 'adopcion_concretada') {
+      campos['Fecha de concreción'] = postulacion.fechaConcrecion
+        ? new Date(postulacion.fechaConcrecion).toLocaleString('es-CL') : '';
+      campos['Concretada por'] = postulacion.concretadaPor;
+      campos['Retiro físico confirmado'] = postulacion.retiroFisicoConfirmado ? 'Sí' : 'No';
+      campos['Acta firmada'] = postulacion.actaFirmada ? 'Sí' : 'No';
+    }
+
     for (const [nombre, valor] of Object.entries(campos)) {
       const parrafo = document.createElement('p');
       parrafo.textContent = `${nombre}: ${valor ?? ''}`;

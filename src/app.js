@@ -145,7 +145,12 @@ export function crearApp({
   app.get([RUTA_ANIMALES_DISPONIBLES, '/api/adopciones/catalogo'],
     autenticar,
     requierePerfil('vecino', 'funcionario'),
-    listarAnimalesDisponibles({ consultarRegistro, tokenRegistro, error })
+    listarAnimalesDisponibles({
+      consultarRegistro,
+      tokenRegistro,
+      animalesNoDisponibles: guardarPostulacion?.animalesNoDisponibles,
+      error
+    })
   );
 
   // CREAR POSTULACION - SPRINT 3
