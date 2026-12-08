@@ -49,6 +49,50 @@ const etiquetasEstado = new Map([
   ['adopcion_concretada', 'Adopción concretada'],
 ]);
 
+const descripcionesEstado = new Map([
+  ['recibida', 'Tu solicitud fue registrada y está a la espera de revisión municipal.'],
+  ['en_evaluacion', 'Un funcionario está evaluando tus antecedentes y condiciones del hogar.'],
+  ['aprobada', 'Tu postulación fue aprobada. Pronto coordinaremos el retiro y firma del acta.'],
+  ['adopcion_concretada', 'Adopción finalizada con entrega física y acta de compromiso firmada.'],
+  ['rechazada', 'La solicitud no cumplió con los requisitos de evaluación para este animal.'],
+  ['cancelada', 'Solicitud cerrada automáticamente porque el animal fue asignado a otra familia aprobada.'],
+]);
+
+function claveEstado(estado) {
+  return String(estado ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function construirProgreso(estadoNormalizado) {
+  const lista = document.createElement('ol');
+  lista.className = 'progreso-postulacion';
+  lista.setAttribute('aria-label', 'Progreso de la postulación');
+
+  const cerrada = estadoNormalizado === 'rechazada' || estadoNormalizado === 'cancelada';
+  const pasoActual =
+    estadoNormalizado === 'recibida' ? 1 :
+    estadoNormalizado === 'en_evaluacion' ? 2 : 3;
+
+  const etapas = [
+    '1. Recibida',
+    '2. En evaluación',
+    '3. Resultado',
+  ];
+
+  etapas.forEach((texto, indice) => {
+    const paso = document.createElement('li');
+    const numero = indice + 1;
+    paso.textContent = texto;
+    if (numero < pasoActual) paso.className = 'completado';
+    else if (numero === pasoActual) paso.className = cerrada ? 'detenido' : 'activo';
+    lista.append(paso);
+  });
+
+  return lista;
+}
+
 function mostrar(elemento, texto = '') {
   elemento.textContent = texto;
   elemento.hidden = !texto;
@@ -161,17 +205,42 @@ async function cargarPostulaciones(pagina = 1) {
     }
 
     for (const item of cuerpo.datos) {
+      const estadoNorm = claveEstado(item.estado);
+      const etiqueta = etiquetasEstado.get(item.estado) ?? etiquetasEstado.get(estadoNorm) ?? item.estado;
+
       const tarjeta = document.createElement('article');
+      tarjeta.className = 'tarjeta-postulacion';
+
+      const cabecera = document.createElement('div');
+      cabecera.className = 'cabecera-postulacion';
+
       const titulo = document.createElement('strong');
-      titulo.textContent = `Animal: ${item.animalID} — Estado: ${etiquetasEstado.get(item.estado) ?? item.estado}`;
+      titulo.textContent = `Animal: ${item.animalID}`;
+
+      const badge = document.createElement('span');
+      badge.className = `badge-estado badge-${estadoNorm}`;
+      badge.textContent = etiqueta;
+
+      cabecera.append(titulo, badge);
 
       const detalle = document.createElement('p');
+      detalle.className = 'detalle-postulacion';
       const fecha = item.fechaCreacion ? new Date(item.fechaCreacion).toLocaleString('es-CL') : 'Sin fecha';
-      detalle.textContent = `Código: ${item.postulacionID} | Fecha: ${fecha} | Vivienda: ${item.viviendaTipo}`;
+      detalle.textContent = `Código: ${item.postulacionID} · Fecha: ${fecha} · Vivienda: ${item.viviendaTipo}`;
 
-      tarjeta.append(titulo, detalle);
+      tarjeta.append(cabecera, construirProgreso(estadoNorm), detalle);
+
+      const textoEstado = descripcionesEstado.get(estadoNorm);
+      if (textoEstado) {
+        const desc = document.createElement('p');
+        desc.className = 'descripcion-estado';
+        desc.textContent = textoEstado;
+        tarjeta.append(desc);
+      }
+
       if (item.observaciones) {
         const obs = document.createElement('p');
+        obs.className = 'obs-postulacion';
         obs.textContent = `Observaciones: ${item.observaciones}`;
         tarjeta.append(obs);
       }
@@ -419,6 +488,10 @@ formulario.addEventListener('submit', async evento => {
     }
     if (estado === 401) return cerrarSesion('Tu sesión expiró. Inicia sesión nuevamente.');
     if (estado === 403) return cerrarSesion('Tu cuenta no tiene permiso para postular.');
+    mostrar(aviso, 'No pudimos confirmar el envío. Verifica tu solicitud antes de volver a enviarla.');
+    if (estado === 401) return cerrarSesion('Tu sesión expiró. Inicia sesión nuevamente.');
+    if (estado === 403) return cerrarSesion('Tu cuenta no tiene permiso para postular.');
+    if (estado === 503) return mostrar(aviso, mensaje(cuerpo, 'El servicio de postulaciones no está disponible temporalmente. Intenta más tarde.'));
     mostrar(aviso, 'No pudimos confirmar el envío. Verifica tu solicitud antes de volver a enviarla.');
   } catch {
     if (activo === token) mostrar(aviso, 'Se perdió la conexión. Verifica tu solicitud antes de volver a enviarla.');
