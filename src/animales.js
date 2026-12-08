@@ -54,7 +54,7 @@ function normalizarAnimal(item) {
   };
 }
 
-export function listarAnimalesDisponibles({ consultarRegistro, tokenRegistro, error }) {
+export function listarAnimalesDisponibles({ consultarRegistro, tokenRegistro, animalesNoDisponibles, error }) {
   return async (req, res) => {
     const page = enteroPositivo(req.query?.page, DEFAULT_PAGE);
     const limit = enteroPositivo(req.query?.limit, DEFAULT_LIMIT);
@@ -95,8 +95,21 @@ export function listarAnimalesDisponibles({ consultarRegistro, tokenRegistro, er
       );
     }
 
+    // HU-01/HU-05 (mantención): el M1 simulado acepta el cambio de tutor pero no lo
+    // persiste, así que MongoDB es la fuente de verdad de los animales ya asignados.
+    let asignados = new Set();
+    if (animalesNoDisponibles) {
+      try {
+        asignados = new Set(await animalesNoDisponibles());
+      } catch {
+        return error(res, 503, 'SERVICIO_NO_DISPONIBLE',
+          'No pudimos comprobar la disponibilidad de los animales');
+      }
+    }
+
     const filtrados = listaBruta
       .filter(esAnimalDisponible)
+      .filter((item) => !asignados.has(String(item.animalID ?? item.animalId).trim()))
       .filter((item) => {
         if (!especieFiltro) return true;
         return String(item.especie ?? '').trim().toLowerCase() === especieFiltro;

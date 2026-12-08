@@ -7,6 +7,7 @@ export const RUTA_POSTULACIONES = '/api/adopciones/postulaciones';
 const CONFLICTOS = {
   POSTULACION_DUPLICADA: 'Ya existe una postulación tuya para este animal',
   LIMITE_POSTULACIONES: 'Ya tienes el máximo de dos postulaciones activas',
+  ANIMAL_NO_DISPONIBLE: 'El animal ya fue asignado en otra adopción',
 };
 
 export function crearPostulacion({ consultarNucleo, consultarRegistro, tokenRegistro, guardar, error }) {
