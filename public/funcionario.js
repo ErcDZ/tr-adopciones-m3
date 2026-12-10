@@ -150,6 +150,9 @@ async function abrirEvaluacion(id) {
     );
 
     const postulacion = respuesta.datos;
+    const persona = await peticion(
+      `/api/adopciones/funcionarios/usuarios/${encodeURIComponent(postulacion.postulanteRut)}`
+    );
     postulacionActual = postulacion.postulacionID;
 
     const detalle = document.getElementById('detalle');
@@ -181,17 +184,25 @@ async function abrirEvaluacion(id) {
       detalle.appendChild(parrafo);
     }
 
-    // Consultar habilitación desde el backend
-    const persona = await peticion(
-      `/api/adopciones/funcionarios/usuarios/${encodeURIComponent(postulacion.postulanteRut)}`
-    );
-
     document.getElementById('habilitacion').textContent =
       persona.datos.prohibicionTenencia
         ? 'El postulante tiene prohibición de tenencia'
         : 'El postulante no registra prohibición de tenencia';
 
-    document.getElementById('formEvaluacion').reset();
+    const transiciones = new Map([
+      ['recibida', [['en_evaluación', 'En evaluación']]],
+      ['en_evaluación', [['aprobada', 'Aprobada'], ['rechazada', 'Rechazada']]]
+    ]);
+    const permitidas = transiciones.get(postulacion.estado) ?? [];
+    const formulario = document.getElementById('formEvaluacion');
+    const selector = formulario.elements.estado;
+    selector.replaceChildren(new Option('Seleccionar', ''));
+    for (const [valor, texto] of permitidas) {
+      selector.add(new Option(texto, valor));
+    }
+    formulario.reset();
+    formulario.hidden = permitidas.length === 0;
+    document.getElementById('sinTransiciones').hidden = !formulario.hidden;
 
     administracion.hidden = true;
     evaluacion.hidden = false;
