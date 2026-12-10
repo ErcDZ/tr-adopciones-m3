@@ -194,6 +194,10 @@ async function cargarPostulaciones(pagina = 1) {
     const { estado, cuerpo } = await api(ruta, { bearer: activo });
     if (activo !== token || consulta !== consultaPostulaciones || misPostulaciones.hidden) return;
     if (estado === 401) return cerrarSesion('Tu sesión expiró. Inicia sesión nuevamente.');
+    if (estado === 503) {
+      recargarPostulaciones.hidden = false;
+      return mostrar(aviso, mensaje(cuerpo, 'El servicio de postulaciones no está disponible temporalmente. Intenta más tarde.'));
+    }
     if (estado !== 200 || !Array.isArray(cuerpo?.datos)) throw new Error();
 
     paginaPostulaciones = cuerpo.page;
@@ -486,9 +490,6 @@ formulario.addEventListener('submit', async evento => {
       const codigo = cuerpo?.error?.codigo ?? cuerpo?.error;
       return mostrar(aviso, conflictos.get(codigo) ?? mensaje(cuerpo, 'No puedes postular en este momento. Revisa tus postulaciones y la disponibilidad del animal.'));
     }
-    if (estado === 401) return cerrarSesion('Tu sesión expiró. Inicia sesión nuevamente.');
-    if (estado === 403) return cerrarSesion('Tu cuenta no tiene permiso para postular.');
-    mostrar(aviso, 'No pudimos confirmar el envío. Verifica tu solicitud antes de volver a enviarla.');
     if (estado === 401) return cerrarSesion('Tu sesión expiró. Inicia sesión nuevamente.');
     if (estado === 403) return cerrarSesion('Tu cuenta no tiene permiso para postular.');
     if (estado === 503) return mostrar(aviso, mensaje(cuerpo, 'El servicio de postulaciones no está disponible temporalmente. Intenta más tarde.'));

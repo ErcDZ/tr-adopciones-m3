@@ -1,6 +1,6 @@
 
 const VIVIENDAS = ['casa', 'departamento', 'otra'];
-const ESTADOS_ANIMAL = ['registrado', 'con_microchip', 'inscrito', 'fallecido'];
+const ESTADOS_ANIMAL = ['registrado', 'con_microchip', 'inscrito', 'fallecido', 'adoptado'];
 const APTOS = ['con_microchip', 'inscrito'];
 const MAX_MOTIVO = 1000;
 
@@ -52,11 +52,13 @@ export function crearPostulacion({ consultarNucleo, consultarRegistro, tokenRegi
     if (animal.estado === 404 && animal.datos?.error?.codigo === 'ANIMAL_NO_ENCONTRADO') {
       return error(res, 404, 'ANIMAL_NO_ENCONTRADO', 'El animal no existe en el registro');
     }
-    if (animal.estado !== 200 || animal.datos?.animalId !== animalID ||
+    const idAnimalRespuesta = animal.datos?.animalId ?? animal.datos?.animalID;
+    if (animal.estado !== 200 || idAnimalRespuesta !== animalID ||
         !ESTADOS_ANIMAL.includes(animal.datos.estado)) {
       return error(res, 503, 'SERVICIO_NO_DISPONIBLE', 'No pudimos comprobar el animal');
     }
-    if (!APTOS.includes(animal.datos.estado) || !animal.datos.microchip) {
+    if (!APTOS.includes(animal.datos.estado) || !animal.datos.microchip ||
+        animal.datos.adoptado === true || animal.datos.fallecido === true) {
       return error(res, 409, 'ANIMAL_NO_DISPONIBLE', 'El animal no está apto para adopción');
     }
 

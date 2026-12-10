@@ -17,7 +17,7 @@ const datosValidos = {
 // Ejecutamos una postulación con servicios simulados, sin usar Internet ni MongoDB.
 async function probar({
   cambios = {}, estadoAnimal = 'inscrito', prohibicion = false, conflicto = null,
-  estadoRegistro = 200, tokenRegistro,
+  estadoRegistro = 200, tokenRegistro, datosAnimal,
 } = {}) {
   let guardados = 0;
   let consultas = 0;
@@ -41,7 +41,7 @@ async function probar({
     tokenRegistro,
     consultarRegistro: async () => {
       consultas++;
-      return { estado: estadoRegistro, datos: {
+      return { estado: estadoRegistro, datos: datosAnimal ?? {
         animalId: 'SIM-000001', estado: estadoAnimal, microchip: '123456789012345',
       }};
     },
@@ -61,6 +61,17 @@ async function probar({
   await ruta(req, res);
   return { res, consultas, guardados };
 }
+
+test('acepta el identificador alternativo de M1 y conserva las restricciones de disponibilidad', async () => {
+  const datosAnimal = { animalID: 'SIM-000001', estado: 'inscrito', microchip: '123456789012345' };
+  assert.equal((await probar({ datosAnimal })).res.codigo, 201);
+  for (const cambio of [{ estado: 'adoptado' }, { adoptado: true }, { fallecido: true }, { microchip: '' }]) {
+    const { res, guardados } = await probar({ datosAnimal: { ...datosAnimal, ...cambio } });
+    assert.equal(res.codigo, 409);
+    assert.equal(res.cuerpo.error.codigo, 'ANIMAL_NO_DISPONIBLE');
+    assert.equal(guardados, 0);
+  }
+});
 
 test('la postulación conserva 401 y 403 del usuario y devuelve 503 ante un fallo de servicio', async () => {
   for (const [estadoRegistro, tokenRegistro, estadoEsperado, codigo] of [
