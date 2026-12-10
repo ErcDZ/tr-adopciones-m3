@@ -2,6 +2,7 @@
 const VIVIENDAS = ['casa', 'departamento', 'otra'];
 const ESTADOS_ANIMAL = ['registrado', 'con_microchip', 'inscrito', 'fallecido'];
 const APTOS = ['con_microchip', 'inscrito'];
+const MAX_MOTIVO = 1000;
 
 export const RUTA_POSTULACIONES = '/api/adopciones/postulaciones';
 
@@ -30,6 +31,7 @@ export function crearPostulacion({ consultarNucleo, consultarRegistro, tokenRegi
         !VIVIENDAS.includes(viviendaTipo) ||
         [tienePatio, hayNinos, tieneOtrasMascotas].some(valor => typeof valor !== 'boolean') ||
         typeof motivoAdopcion !== 'string' || !motivoAdopcion.trim() ||
+        motivoAdopcion.trim().length > MAX_MOTIVO ||
         consentimientoCohabitantes !== true) {
       return error(res, 400, 'DATO_INVALIDO', 'Revisa el animal, los datos del hogar y el consentimiento');
     }
@@ -72,10 +74,20 @@ export function crearPostulacion({ consultarNucleo, consultarRegistro, tokenRegi
       return error(res, 409, 'PROHIBICION_TENENCIA', 'Existe una prohibición de tenencia asociada a tu cuenta');
     }
 
-    const { conflicto, documento } = await guardar({
-      postulanteRut: rut, animalID, viviendaTipo, tienePatio, hayNinos,
-      tieneOtrasMascotas, motivoAdopcion: motivoAdopcion.trim(), consentimientoCohabitantes,
-    });
+    let conflicto;
+    let documento;
+    try {
+      ({ conflicto, documento } = await guardar({
+        postulanteRut: rut, animalID, viviendaTipo, tienePatio, hayNinos,
+        tieneOtrasMascotas, motivoAdopcion: motivoAdopcion.trim(), consentimientoCohabitantes,
+      }));
+    } catch (fallo) {
+      // E11000: el índice único RUT + animal detectó un duplicado concurrente.
+      if (fallo?.code === 11000) {
+        return error(res, 409, 'POSTULACION_DUPLICADA', CONFLICTOS.POSTULACION_DUPLICADA);
+      }
+      return error(res, 503, 'SERVICIO_NO_DISPONIBLE', 'No pudimos guardar la postulación. Intenta nuevamente');
+    }
     if (conflicto) return error(res, 409, conflicto, CONFLICTOS[conflicto]);
 
     return res.location(`${RUTA_POSTULACIONES}/${documento.postulacionID}`)
