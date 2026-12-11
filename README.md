@@ -18,37 +18,37 @@ Repositorio del Grupo 3 Modulo 3 sobre el Sistema municipal de tenencia responsa
 
 
 
+# Portal de Adopciones Municipales (`tr-adopciones-m3`)
+
 Módulo web para la gestión integral de adopciones municipales de animales de compañía. Permite a los vecinos explorar el catálogo disponible, registrar postulaciones con validación de antecedentes y hacer seguimiento visual del estado de sus trámites, mientras que los funcionarios municipales evalúan solicitudes, aplican reglas de negocio (como la cancelación automática en cascada) y concretan las adopciones.
 
 ---
 
 ## Enlaces de Entrega y Evidencia (ES4)
 
-* **SHA demostrado en el video:** [`36e6badbf654fbe0d5af488a2e429173fe9e0291`](https://github.com/ErcDZ/tr-adopciones-m3/commit/36e6badbf654fbe0d5af488a2e429173fe9e0291)
-* **Video demostrativo:** [Video grupal](https://drive.google.com/file/d/1eWFjtTQ2djiuOHv-wdZG6YBGM8Y5dVDa/view)
-* **Diapositivas de la presentación:** [Diapositivas](https://inacapmailcl-my.sharepoint.com/:p:/g/personal/eric_gonzalez18_inacapmail_cl/IQC9ntsB4CQKSadcpM84WtawAS77VYQBsiaXJLusQ5BBqvg)
-* **Aplicación desplegada (Render):** [Adopciones en Render](https://tr-adopciones-m3.onrender.com/)
+* **Commit (SHA) demostrado en el video:** [`\[ENLACE_SHA_MOSTRADO_EN_VIDEO\]`](https://github.com/ErcDZ/tr-adopciones-m3/commit/c02969fd8786b76a8d83babc20ae08974cecc794)
+* **Video demostrativo:** [`\[ENLACE_DEL_VIDEO\]`](https://drive.google.com/file/d/1eWFjtTQ2djiuOHv-wdZG6YBGM8Y5dVDa/view)
+* **Diapositivas de la presentación:** [`\[ENLACE_DE_PPT\]`](https://inacapmailcl-my.sharepoint.com/:p:/g/personal/eric_gonzalez18_inacapmail_cl/IQC9ntsB4CQKSadcpM84WtawAS77VYQBsiaXJLusQ5BBqvg)
+* **Aplicación desplegada (Render):** [`\[URL_DEL_RENDER_\]`](https://tr-adopciones-m3.onrender.com/)
 
 ---
 
 ## Tabla de Historias de Usuario
 
-La [rama de integración y su último commit](https://github.com/ErcDZ/tr-adopciones-m3/pull/23/commits) se revisan en el PR #23. Incluye mejoras de presentación de HU-03 y el selector y la prueba transaccional de HU-04 posteriores al SHA grabado.
-
-| ID | Historia de usuario | Responsable en GitHub | Estado en el SHA grabado |
-| :--- | :--- | :--- | :--- |
-| **HU-01** | Como vecino quiero consultar animales disponibles para elegir uno al que postular. | `IgnacioRivera33` (autoría ES3), `kristobal205-debug` (revisión ES4) | Funciona. Catálogo paginado y filtro por especie. |
-| **HU-02** | Como vecino quiero registrar una postulación y acreditar los requisitos para que el municipio evalúe mi solicitud. | `cesarurra` (autoría ES3), `kristobal205-debug` (revisión ES4) | Funciona con MongoDB configurado. Formulario de postulación, consentimiento y RN-06. |
-| **HU-03** | Como vecino quiero consultar mis postulaciones para conocer el estado de cada solicitud. | `ErcDZ` | Funciona. Listado paginado en **Mis postulaciones**. |
-| **HU-04** | Como funcionario quiero evaluar postulaciones para registrar una decisión administrativa. | `bastianmanuel00-collab` | Funciona. Panel del funcionario, observaciones y cancelación de paralelas por RN-07. |
-| **HU-05** | Como funcionario quiero confirmar una adopción aprobada para registrar la entrega y solicitar la actualización del tutor. | `kristobal205-debug` | Funciona con M1 simulado. La concreción se guarda en MongoDB. El simulador acepta el cambio de tutor y no lo persiste. |
+| ID | Historia de Usuario | Perfil | Descripción y Alcance Implementado | Estado |
+| :--- | :--- | :--- | :--- | :--- |
+| **HU-01** | Catálogo de animales disponibles | Vecino | Listado paginado de animales aptos para adopción con filtro por especie y visualización de identificación/microchip. | Completada |
+| **HU-02** | Registro de solicitud de adopción | Vecino | Formulario de postulación con datos del hogar, consentimiento explícito (Ley 21.719) y validación de reglas (`409` por límite o prohibición). | Completada |
+| **HU-03** | Mis Postulaciones (Seguimiento) | Vecino | Historial paginado de solicitudes con etiquetas (*badges*) por estado, barra de progreso en 3 etapas (`Recibida` → `En evaluación` → `Resultado`) y descripciones contextuales. | Completada |
+| **HU-04** | Evaluación municipal de postulaciones | Funcionario | Revisión de antecedentes del hogar, verificación de habilitación/tenencia, cambio de estado con observaciones y cancelación en cascada de postulaciones paralelas al aprobar. | Completada |
+| **HU-05** | Concreción de adopción | Funcionario | Registro formal de entrega física del animal y firma del acta de compromiso (`adopcion_concretada`). | Completada |
 
 ---
 
 ## Requisitos e Instalación Local
 
 ### 1. Requisitos previos
-* **Node.js** v22 o superior y **npm**.
+* **Node.js** v20 o superior y **npm**.
 * **Base de datos MongoDB:** Una instancia activa de MongoDB con soporte para transacciones (por ejemplo, un clúster gratuito **M0 en MongoDB Atlas** o una instancia local configurada como *Replica Set*).
 
 > **Nota importante sobre la base de datos local:** Por seguridad, el repositorio no incluye credenciales ni cadenas de conexión activas (`.env` está ignorado en `.gitignore` y `.env.example` se mantiene limpio). Para levantar y probar el módulo en un entorno local, cada desarrollador o evaluador debe crear su propio archivo `.env` y apuntar `MONGODB_URI` a una base de datos propia (por ejemplo, creando un clúster gratuito en MongoDB Atlas y habilitando el acceso de red correspondiente).
@@ -56,20 +56,18 @@ La [rama de integración y su último commit](https://github.com/ErcDZ/tr-adopci
 ### 2. Pasos para ejecutar el módulo
 1. **Clonar el repositorio e instalar dependencias:**
    ```bash
-   git clone https://github.com/ErcDZ/tr-adopciones-m3.git
-   cd tr-adopciones-m3
-   npm ci
+   git clone [PEGAR_URL_DEL_REPOSITORIO_AQUI]
+   cd [NOMBRE_CARPETA_DONDE_VA_A_IR_PROYECTO]
+   npm install
    ```
 
 2. **Configurar variables de entorno:**
-   Copia `.env.example` a `.env` y completa `MONGODB_URI` con una base de pruebas aislada. El código utiliza la base `tr_adopciones`. Este ejemplo supone un replica set local ya iniciado con el nombre `rs0`:
+   Crea un archivo `.env` en la raíz del proyecto tomando como base `.env.example` y completa tu cadena de conexión:
    ```env
    PORT=3000
-   MONGODB_URI=mongodb://127.0.0.1:27017/tr_adopciones?replicaSet=rs0
-   NUCLEO_URL=https://nucleo-tr.onrender.com
+   MONGODB_URI=mongodb+srv://<usuario>:<password>@<cluster>.mongodb.net/tr_adopciones_test?retryWrites=true&w=majority
+   NUCLEO_URL=[PEGAR_NUCLEO_URL_SI_APLICA_O_DEJAR_POR_DEFECTO]
    ```
-
-   Si usas Atlas, guarda su URI privada únicamente en `.env`. `M1_URL` es opcional y usa el origen de `NUCLEO_URL` por defecto. Si falta `M1_TOKEN`, las lecturas de M1 usan el Bearer de sesión. `PORT` y `NUCLEO_TIMEOUT_MS` tienen valores predeterminados de 3000 y 35000 ms.
 
 3. **Iniciar el servidor local:**
    ```bash
