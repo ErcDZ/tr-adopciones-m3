@@ -26,3 +26,18 @@ legend { font-size: 1.1rem; font-weight: 700; margin-block: .6rem 1rem; }
 #resultado { background: #dff1e4; }
 #animales { display: grid; gap: .75rem; }
 article { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .8rem; border: 1px solid #d8e2d9; border-radius: .5rem; }
+#lista-postulaciones { display: grid; gap: .85rem; margin-block: 1rem; }
+.tarjeta-postulacion { display: grid; gap: .65rem; align-items: stretch; justify-content: stretch; }
+.cabecera-postulacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.badge-estado { display: inline-block; padding: .2rem .65rem; border-radius: 999px; font-size: .85rem; font-weight: 700; background: #e3ece5; color: #173a30; }
+.badge-recibida { background: #e0eef8; color: #124163; }
+.badge-en_evaluacion { background: #fef3c7; color: #78350f; }
+.badge-aprobada, .badge-adopcion_concretada { background: #dff1e4; color: #144d2e; }
+.badge-rechazada, .badge-cancelada { background: #fce9e4; color: #761e10; }
+.progreso-postulacion { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: 0; padding: 0; list-style: none; font-size: .82rem; }
+.progreso-postulacion li { padding: .35rem .5rem; border-radius: .35rem; background: #edf2ee; color: #4b5e54; text-align: center; font-weight: 600; border-bottom: 3px solid #cbd7ce; }
+.progreso-postulacion li.completado { background: #e3f1e7; color: #195541; border-bottom-color: #195541; }
+.progreso-postulacion li.activo { background: #195541; color: white; border-bottom-color: #10382b; }
+.progreso-postulacion li.detenido { background: #fce9e4; color: #761e10; border-bottom-color: #b93822; }
+.detalle-postulacion, .descripcion-estado, .obs-postulacion { margin: 0; font-size: .92rem; }
+.descripcion-estado { color: #364d42; }
