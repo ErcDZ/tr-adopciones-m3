@@ -26,7 +26,7 @@ Módulo web para la gestión integral de adopciones municipales de animales de c
 
 ## Enlaces de Entrega y Evidencia (ES4)
 
-* **Commit (SHA) demostrado en el video:** [`\[ENLACE_SHA_MOSTRADO_EN_VIDEO\]`](https://github.com/ErcDZ/tr-adopciones-m3/commit/c02969fd8786b76a8d83babc20ae08974cecc794)
+* **SHA demostrado en el video:** [`36e6badbf654fbe0d5af488a2e429173fe9e0291`](https://github.com/ErcDZ/tr-adopciones-m3/commit/36e6badbf654fbe0d5af488a2e429173fe9e0291)
 * **Video demostrativo:** [`\[ENLACE_DEL_VIDEO\]`](https://drive.google.com/file/d/1eWFjtTQ2djiuOHv-wdZG6YBGM8Y5dVDa/view)
 * **Diapositivas de la presentación:** [`\[ENLACE_DE_PPT\]`](https://inacapmailcl-my.sharepoint.com/:p:/g/personal/eric_gonzalez18_inacapmail_cl/IQC9ntsB4CQKSadcpM84WtawAS77VYQBsiaXJLusQ5BBqvg)
 * **Aplicación desplegada (Render):** [`\[URL_DEL_RENDER_\]`](https://tr-adopciones-m3.onrender.com/)
