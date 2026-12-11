@@ -45,24 +45,6 @@ Módulo web para la gestión integral de adopciones municipales de animales de c
 
 ---
 
-## Flujo de Estados del Trámite
-
-```mermaid
-stateDiagram-v2
-    [*] --> recibida: Vecino envía solicitud (HU-02)
-    recibida --> en_evaluacion: Funcionario inicia revisión (HU-04)
-    en_evaluacion --> aprobada: Evaluación favorable (HU-04)
-    en_evaluacion --> rechazada: No cumple requisitos (HU-04)
-    recibida --> cancelada: Otro postulante aprobado para el mismo animal
-    en_evaluacion --> cancelada: Otro postulante aprobado para el mismo animal
-    aprobada --> adopcion_concretada: Retiro físico y acta firmada (HU-05)
-    rechazada --> [*]
-    cancelada --> [*]
-    adopcion_concretada --> [*]
-```
-
----
-
 ## Requisitos e Instalación Local
 
 ### 1. Requisitos previos
