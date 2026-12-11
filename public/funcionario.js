@@ -1,4 +1,6 @@
 
+import { tomarSesionFuncionario } from './sesion-portal.js';
+
 let token = '';
 let postulacionActual = null;
 let paginaActual = 1;
@@ -9,6 +11,12 @@ const administracion = document.getElementById('administracion');
 const evaluacion = document.getElementById('evaluacion');
 const aviso = document.getElementById('aviso');
 const salir = document.getElementById('salir');
+const confirmacion = document.getElementById('confirmacionAdopcion');
+const formConcrecion = document.getElementById('formConcrecion');
+const avisoConcrecion = document.getElementById('avisoConcrecion');
+const enviarConcrecion = document.getElementById('enviarConcrecion');
+const cancelarConcrecion = document.getElementById('cancelarConcrecion');
+let postulacionPorConcretar = null;
 
 function mensaje(texto) {
   aviso.textContent = texto;
@@ -28,6 +36,7 @@ async function peticion(ruta, opciones = {}) {
 
   const datos = await respuesta.json();
 
+  if (respuesta.status === 401 && token) salirDelPanel();
   if (!respuesta.ok) {
     throw new Error(
       datos.error?.mensaje || 'Ocurrió un error'
@@ -37,25 +46,10 @@ async function peticion(ruta, opciones = {}) {
   return datos;
 }
 
-// INICIAR SESION
-document.getElementById('sesion').addEventListener('submit', async evento => {
-  evento.preventDefault();
-  mensaje('');
-
-  const formulario = new FormData(evento.target);
-
+async function abrirPanel() {
   try {
-    const sesion = await peticion('/api/nucleo/sesiones', {
-      method: 'POST',
-      body: JSON.stringify({
-        rut: formulario.get('rut'),
-        clave: formulario.get('clave')
-      })
-    });
-
-    token = sesion.token;
-
-    // Comprobar que realmente sea funcionario
+    token = tomarSesionFuncionario(window.sessionStorage);
+    if (!token) return salirDelPanel();
     await peticion('/api/adopciones/acceso/funcionario');
 
     inicio.hidden = true;
@@ -71,7 +65,7 @@ document.getElementById('sesion').addEventListener('submit', async evento => {
     salir.hidden = true;
     mensaje(error.message);
   }
-});
+}
 
 // LISTAR POSTULACIONES
 async function cargarPostulaciones() {
@@ -114,6 +108,20 @@ async function cargarPostulaciones() {
       });
 
       celdaAccion.appendChild(boton);
+      if (postulacion.estado === 'aprobada') {
+        const confirmar = document.createElement('button');
+        confirmar.type = 'button';
+        confirmar.textContent = 'Confirmar adopción';
+        confirmar.addEventListener('click', () => {
+          postulacionPorConcretar = postulacion.postulacionID;
+          formConcrecion.reset();
+          avisoConcrecion.textContent = '';
+          document.getElementById('detalleConcrecion').textContent =
+            `Animal: ${postulacion.animalID}`;
+          confirmacion.showModal();
+        });
+        celdaAccion.appendChild(confirmar);
+      }
       fila.appendChild(celdaAccion);
       lista.appendChild(fila);
     }
@@ -142,6 +150,9 @@ async function abrirEvaluacion(id) {
     );
 
     const postulacion = respuesta.datos;
+    const persona = await peticion(
+      `/api/adopciones/funcionarios/usuarios/${encodeURIComponent(postulacion.postulanteRut)}`
+    );
     postulacionActual = postulacion.postulacionID;
 
     const detalle = document.getElementById('detalle');
@@ -158,23 +169,40 @@ async function abrirEvaluacion(id) {
       'Motivo': postulacion.motivoAdopcion
     };
 
+    // HU-05: resultado de la concreción registrado en MongoDB
+    if (postulacion.estado === 'adopcion_concretada') {
+      campos['Fecha de concreción'] = postulacion.fechaConcrecion
+        ? new Date(postulacion.fechaConcrecion).toLocaleString('es-CL') : '';
+      campos['Concretada por'] = postulacion.concretadaPor;
+      campos['Retiro físico confirmado'] = postulacion.retiroFisicoConfirmado ? 'Sí' : 'No';
+      campos['Acta firmada'] = postulacion.actaFirmada ? 'Sí' : 'No';
+    }
+
     for (const [nombre, valor] of Object.entries(campos)) {
       const parrafo = document.createElement('p');
       parrafo.textContent = `${nombre}: ${valor ?? ''}`;
       detalle.appendChild(parrafo);
     }
 
-    // Consultar habilitación desde el backend
-    const persona = await peticion(
-      `/api/adopciones/funcionarios/usuarios/${encodeURIComponent(postulacion.postulanteRut)}`
-    );
-
     document.getElementById('habilitacion').textContent =
       persona.datos.prohibicionTenencia
         ? 'El postulante tiene prohibición de tenencia'
         : 'El postulante no registra prohibición de tenencia';
 
-    document.getElementById('formEvaluacion').reset();
+    const transiciones = new Map([
+      ['recibida', [['en_evaluación', 'En evaluación']]],
+      ['en_evaluación', [['aprobada', 'Aprobada'], ['rechazada', 'Rechazada']]]
+    ]);
+    const permitidas = transiciones.get(postulacion.estado) ?? [];
+    const formulario = document.getElementById('formEvaluacion');
+    const selector = formulario.elements.estado;
+    selector.replaceChildren(new Option('Seleccionar', ''));
+    for (const [valor, texto] of permitidas) {
+      selector.add(new Option(texto, valor));
+    }
+    formulario.reset();
+    formulario.hidden = permitidas.length === 0;
+    document.getElementById('sinTransiciones').hidden = !formulario.hidden;
 
     administracion.hidden = true;
     evaluacion.hidden = false;
@@ -224,6 +252,38 @@ document.getElementById('formEvaluacion').addEventListener('submit', async event
   }
 });
 
+cancelarConcrecion.addEventListener('click', () => confirmacion.close());
+confirmacion.addEventListener('cancel', evento => {
+  if (enviarConcrecion.disabled) evento.preventDefault();
+});
+
+formConcrecion.addEventListener('submit', async evento => {
+  evento.preventDefault();
+  if (enviarConcrecion.disabled || !formConcrecion.reportValidity()) return;
+
+  const datos = new FormData(formConcrecion);
+  const id = postulacionPorConcretar;
+  avisoConcrecion.textContent = '';
+  enviarConcrecion.disabled = cancelarConcrecion.disabled = true;
+  try {
+    const resultado = await peticion(`/api/adopciones/postulaciones/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        estado: 'adopcion_concretada',
+        retiroFisicoConfirmado: datos.has('retiro'),
+        actaFirmada: datos.has('acta')
+      }),
+    });
+    confirmacion.close();
+    await cargarPostulaciones();
+    mensaje(`Adopción confirmada. Estado: ${resultado.datos.estado}.`);
+  } catch (error) {
+    avisoConcrecion.textContent = error.message;
+  } finally {
+    enviarConcrecion.disabled = cancelarConcrecion.disabled = false;
+  }
+});
+
 // ACTUALIZAR LISTADO
 document.getElementById('actualizar').addEventListener('click', cargarPostulaciones);
 
@@ -250,16 +310,13 @@ document.getElementById('volver').addEventListener('click', () => {
 });
 
 // CERRAR SESION
-salir.addEventListener('click', () => {
+function salirDelPanel() {
   token = '';
-  postulacionActual = null;
-  paginaActual = 1;
-
-  inicio.hidden = false;
   administracion.hidden = true;
   evaluacion.hidden = true;
   salir.hidden = true;
+  window.location.replace('/');
+}
 
-  document.getElementById('sesion').reset();
-  mensaje('');
-});
+salir.addEventListener('click', salirDelPanel);
+abrirPanel();

@@ -1,89 +1,99 @@
 {
-  "proyecto": {
-    "codigo": "TI3043/D-IEI-N4-P2-C2(E-F)/D",
-    "grupo": 3,
-    "modulo": 3,
-    "repositorio": "tr-adopciones-m3",
-    "urlNube": "https://tr-adopciones-m3.onrender.com",
-    "wikiContratoApi": "https://tree.taiga.io/project/bastianmadariaga-ti3034-d-iei-n4-p2-c2e-f-m3/wiki/contrato-de-api"
-  },
+  "seccion": "IEI-C2",
+  "modulo": 3,
+  "grupo": "G03",
+  "prototipo": "https://tr-adopciones-m3.onrender.com",
+  "repositorio": "https://github.com/ErcDZ/tr-adopciones-m3",
+  "taiga": "https://tree.taiga.io/project/bastianmadariaga-ti3034-d-iei-n4-p2-c2e-f-m3",
   "integrantes": [
     {
       "nombre": "Eric González",
       "github": "ErcDZ",
-      "taiga": "Eric Gonzalez",
-      "rolRotado": "Scrum Master"
+      "taiga": "erc",
+      "rol": "Scrum Master"
     },
     {
       "nombre": "Bastian Madariaga",
       "github": "bastianmanuel00-collab",
-      "taiga": "Bastian Madariaga",
-      "rolRotado": "Calidad, Scrum Master"
+      "taiga": "Bastianmadariaga",
+      "rol": "Calidad"
     },
     {
       "nombre": "Cesar Urra",
       "github": "cesarurra",
-      "taiga": "cesar andres urra zambrano",
-      "rolRotado": "Desarrollo"
+      "taiga": "cesarurra",
+      "rol": "Desarrollo"
     },
     {
       "nombre": "Ignacio Rivera",
       "github": "IgnacioRivera33",
-      "taiga": "Ignacio Rivera Martinez",
-      "rolRotado": "Desarrollo"
+      "taiga": "IgnacioRivera",
+      "rol": "Desarrollo"
     },
     {
       "nombre": "Kristobal Ledezma",
       "github": "kristobal205-debug",
       "taiga": "kristobal",
-      "rolRotado": "Desarrollo"
+      "rol": "Desarrollo"
     }
   ],
-  "verificaciones": [
+  "historias": [
     {
-      "historia": "HU-01",
-      "descripcion": "Consulta de animales disponibles para adopción con paginación",
-      "metodo": "GET",
-      "url": "https://tr-adopciones-m3.onrender.com/api/adopciones/animales-disponibles?page=1&limit=10",
-      "requiereAuth": true,
-      "perfilPrueba": "vecino",
-      "codigoHttpEsperado": 200
+      "id": "HU-01",
+      "titulo": "Consultar animales disponibles para adopción",
+      "responsable": "IgnacioRivera33",
+      "verificacion": {
+        "metodo": "GET",
+        "ruta": "/api/adopciones/animales-disponibles?page=1&limit=10",
+        "perfil": "vecino",
+        "cuerpo": null,
+        "esperado": 200
+      }
     },
     {
-      "historia": "HU-02",
-      "descripcion": "Validación de acceso con perfil vecino",
-      "metodo": "GET",
-      "url": "https://tr-adopciones-m3.onrender.com/api/adopciones/acceso/vecino",
-      "requiereAuth": true,
-      "perfilPrueba": "vecino",
-      "codigoHttpEsperado": 200
+      "id": "HU-02",
+      "titulo": "Registrar postulación de adopción y verificar requisitos",
+      "responsable": "cesarurra",
+      "verificacion": {
+        "metodo": "POST",
+        "ruta": "/api/adopciones/postulaciones",
+        "perfil": "vecino",
+        "cuerpo": {
+          "postulanteRut": "9876543-3",
+          "animalID": "SIM-000007",
+          "viviendaTipo": "casa",
+          "tienePatio": true,
+          "hayNinos": false,
+          "tieneOtrasMascotas": false,
+          "motivoAdopcion": "Verificación de rechazo ES3",
+          "consentimientoCohabitantes": true
+        },
+        "esperado": 409
+      }
     },
     {
-      "historia": "HU-03",
-      "descripcion": "Creación de postulación de adopción por vecino",
-      "metodo": "POST",
-      "url": "https://tr-adopciones-m3.onrender.com/api/adopciones/postulaciones",
-      "requiereAuth": true,
-      "perfilPrueba": "vecino",
-      "codigoHttpEsperado": 201
+      "id": "HU-03",
+      "titulo": "Consultar estado de una postulación",
+      "responsable": "ErcDZ",
+      "verificacion": {
+        "metodo": "GET",
+        "ruta": "/api/adopciones/postulaciones?postulanteRut=11111111-1&page=1&limit=5",
+        "perfil": "vecino",
+        "cuerpo": null,
+        "esperado": 200
+      }
     },
     {
-      "historia": "HU-04",
-      "descripcion": "Aprobación de postulación y cancelación de paralelas por funcionario",
-      "metodo": "PATCH",
-      "url": "https://tr-adopciones-m3.onrender.com/api/adopciones/postulaciones/POST_ID_PRUEBA",
-      "requiereAuth": true,
-      "perfilPrueba": "funcionario",
-      "codigoHttpEsperado": 200
-    },
-    {
-      "historia": "HU-05",
-      "descripcion": "Validación de acceso con perfil funcionario",
-      "metodo": "GET",
-      "url": "https://tr-adopciones-m3.onrender.com/api/adopciones/acceso/funcionario",
-      "requiereAuth": true,
-      "perfilPrueba": "funcionario",
-      "codigoHttpEsperado": 200
+      "id": "HU-04",
+      "titulo": "Evaluar y resolver postulaciones de adopción",
+      "responsable": "bastianmanuel00-collab",
+      "verificacion": {
+        "metodo": "GET",
+        "ruta": "/api/adopciones/postulaciones?page=1&limit=10",
+        "perfil": "funcionario",
+        "cuerpo": null,
+        "esperado": 200
+      }
     }
   ]
 }

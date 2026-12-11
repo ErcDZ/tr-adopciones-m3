@@ -19,24 +19,9 @@
 
   <main class="marco">
 
-    <!-- INICIO DE SESION -->
     <section id="inicio">
-      <h2>Iniciar sesión</h2>
       <p>Acceso exclusivo para funcionarios municipales.</p>
-
-      <form id="sesion">
-        <label>
-          RUT
-          <input name="rut" required placeholder="Sin puntos y con guión">
-        </label>
-
-        <label>
-          Contraseña
-          <input name="clave" type="password" required>
-        </label>
-
-        <button type="submit">Ingresar</button>
-      </form>
+      <a href="/">Volver al inicio de sesión</a>
     </section>
 
     <p id="aviso" role="alert" hidden></p>
@@ -79,14 +64,12 @@
       <h3>Habilitación para adoptar</h3>
       <div id="habilitacion"></div>
 
+      <p id="sinTransiciones" hidden>Esta postulación no admite cambios de evaluación.</p>
       <form id="formEvaluacion">
         <label>
           Nuevo estado
           <select name="estado" required>
             <option value="">Seleccionar</option>
-            <option value="en_evaluación">En evaluación</option>
-            <option value="aprobada">Aprobada</option>
-            <option value="rechazada">Rechazada</option>
           </select>
         </label>
 
@@ -101,10 +84,21 @@
         </label>
 
         <button type="submit">Guardar evaluación</button>
-        <button id="volver" type="button">Volver al listado</button>
       </form>
+      <button id="volver" type="button">Volver al listado</button>
     </section>
 
+    <dialog id="confirmacionAdopcion" aria-labelledby="tituloConfirmacion">
+      <form id="formConcrecion">
+        <h2 id="tituloConfirmacion">Confirmar adopción</h2>
+        <p id="detalleConcrecion"></p>
+        <label><input type="checkbox" name="retiro" required> Confirmo el retiro físico del animal</label>
+        <label><input type="checkbox" name="acta" required> Confirmo que el acta de compromiso está firmada</label>
+        <p id="avisoConcrecion" role="alert"></p>
+        <button id="enviarConcrecion" type="submit">Confirmar adopción</button>
+        <button id="cancelarConcrecion" type="button">Cancelar</button>
+      </form>
+    </dialog>
   </main>
 </body>
 </html>

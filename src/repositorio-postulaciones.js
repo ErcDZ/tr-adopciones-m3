@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb';
 
 const ACTIVAS = ['recibida', 'en_evaluación'];
+const ASIGNADAS = ['aprobada', 'adopcion_concretada'];
 
 export async function crearRepositorioPostulaciones(cliente) {
   const db = cliente.db('tr_adopciones');
@@ -46,6 +47,16 @@ export async function crearRepositorioPostulaciones(cliente) {
 
         if (duplicada) {
           return { conflicto: 'POSTULACION_DUPLICADA' };
+        }
+
+        // El M1 simulado no persiste el tutor: MongoDB decide si el animal ya fue asignado.
+        const asignado = await postulaciones.findOne(
+          { animalID: datos.animalID, estado: { $in: ASIGNADAS } },
+          { projection: { _id: 1 }, session: sesion }
+        );
+
+        if (asignado) {
+          return { conflicto: 'ANIMAL_NO_DISPONIBLE' };
         }
 
         const total = await postulaciones.countDocuments(
@@ -116,6 +127,10 @@ export async function crearRepositorioPostulaciones(cliente) {
     return { datos, total, pagina, limite };
   };
 
+  // HU-01: ANIMALES CON ADOPCION APROBADA O CONCRETADA (se ocultan del catalogo)
+  guardar.animalesNoDisponibles = () =>
+    postulaciones.distinct('animalID', { estado: { $in: ASIGNADAS } });
+
   // CONSULTAR POSTULACION POR ID
   guardar.buscarPorId = async id => {
     if (typeof id !== 'string' || !/^[0-9a-f]{24}$/i.test(id)) {
@@ -185,7 +200,7 @@ export async function crearRepositorioPostulaciones(cliente) {
           const aprobada = await postulaciones.findOne(
             {
               animalID,
-              estado: 'aprobada',
+              estado: { $in: ['aprobada', 'adopcion_concretada'] },
               _id: { $ne: objetoId }
             },
             { session: sesion }
@@ -248,6 +263,37 @@ export async function crearRepositorioPostulaciones(cliente) {
         writeConcern: { w: 'majority' }
       })
     );
+  };
+
+  guardar.operacionesConcrecion = {
+    obtener: guardar.buscarPorId,
+    concretar(id, animalID, cambios, notificar) {
+      return cliente.withSession(sesion => sesion.withTransaction(async () => {
+        await controlesAnimales.updateOne(
+          { _id: animalID }, { $inc: { revision: 1 } }, { upsert: true, session: sesion }
+        );
+        const objetoId = new ObjectId(id);
+        const duplicada = await postulaciones.findOne(
+          { animalID, estado: 'adopcion_concretada', _id: { $ne: objetoId } },
+          { projection: { _id: 1 }, session: sesion }
+        );
+        if (duplicada) return { conflicto: 'ANIMAL_NO_DISPONIBLE' };
+
+        const documento = await postulaciones.findOneAndUpdate(
+          { _id: objetoId, animalID, estado: 'aprobada' },
+          { $set: {
+            ...cambios,
+            estado: 'adopcion_concretada',
+            fechaActualizacion: cambios.fechaConcrecion,
+          } },
+          { returnDocument: 'after', projection: { _id: 0 }, session: sesion }
+        );
+        if (!documento) return { conflicto: 'TRANSICION_INVALIDA' };
+        // Un rechazo de M1 aborta la transacción, incluido el cambio de estado.
+        await notificar(documento);
+        return { documento };
+      }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } }));
+    },
   };
 
   return guardar;

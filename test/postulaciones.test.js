@@ -17,7 +17,7 @@ const datosValidos = {
 // Ejecutamos una postulación con servicios simulados, sin usar Internet ni MongoDB.
 async function probar({
   cambios = {}, estadoAnimal = 'inscrito', prohibicion = false, conflicto = null,
-  estadoRegistro = 200, tokenRegistro,
+  estadoRegistro = 200, tokenRegistro, datosAnimal,
 } = {}) {
   let guardados = 0;
   let consultas = 0;
@@ -41,7 +41,7 @@ async function probar({
     tokenRegistro,
     consultarRegistro: async () => {
       consultas++;
-      return { estado: estadoRegistro, datos: {
+      return { estado: estadoRegistro, datos: datosAnimal ?? {
         animalId: 'SIM-000001', estado: estadoAnimal, microchip: '123456789012345',
       }};
     },
@@ -62,9 +62,20 @@ async function probar({
   return { res, consultas, guardados };
 }
 
+test('acepta el identificador alternativo de M1 y conserva las restricciones de disponibilidad', async () => {
+  const datosAnimal = { animalID: 'SIM-000001', estado: 'inscrito', microchip: '123456789012345' };
+  assert.equal((await probar({ datosAnimal })).res.codigo, 201);
+  for (const cambio of [{ estado: 'adoptado' }, { adoptado: true }, { fallecido: true }, { microchip: '' }]) {
+    const { res, guardados } = await probar({ datosAnimal: { ...datosAnimal, ...cambio } });
+    assert.equal(res.codigo, 409);
+    assert.equal(res.cuerpo.error.codigo, 'ANIMAL_NO_DISPONIBLE');
+    assert.equal(guardados, 0);
+  }
+});
+
 test('la postulación conserva 401 y 403 del usuario y devuelve 503 ante un fallo de servicio', async () => {
   for (const [estadoRegistro, tokenRegistro, estadoEsperado, codigo] of [
-      [401, undefined, 401, 'TOKEN_INVALIDO'],
+    [401, undefined, 401, 'TOKEN_INVALIDO'],
     [403, undefined, 403, 'PERFIL_NO_AUTORIZADO'],
     [403, 'token-ficticio-de-servicio', 503, 'SERVICIO_NO_DISPONIBLE'],
     [503, undefined, 503, 'SERVICIO_NO_DISPONIBLE'],
@@ -80,7 +91,7 @@ test('la postulación conserva 401 y 403 del usuario y devuelve 503 ante un fall
 test('400: rechaza RUT con formato incorrecto', async () => {
   const { res, consultas } = await probar({ cambios: { postulanteRut: 'rut-malo' } });
   assert.equal(res.codigo, 400);
-  assert.equal(res.cuerpo.error.codigo, 'RUT_INVALIDO');
+  assert.equal(res.cuerpo.error.codigo, 'DATO_INVALIDO');
   assert.equal(consultas, 0);
 });
 
@@ -94,20 +105,20 @@ test('403: rechaza cuando el RUT no coincide con el del token', async () => {
 test('400: rechaza tipo de vivienda no permitido', async () => {
   const { res, guardados } = await probar({ cambios: { viviendaTipo: 'castillo' } });
   assert.equal(res.codigo, 400);
-  assert.equal(res.cuerpo.error.codigo, 'DATOS_INVALIDOS');
+  assert.equal(res.cuerpo.error.codigo, 'DATO_INVALIDO');
   assert.equal(guardados, 0);
 });
 
 test('400: rechaza un booleano incorrecto', async () => {
   const { res } = await probar({ cambios: { tienePatio: 'sí' } });
   assert.equal(res.codigo, 400);
-  assert.equal(res.cuerpo.error.codigo, 'DATOS_INVALIDOS');
+  assert.equal(res.cuerpo.error.codigo, 'DATO_INVALIDO');
 });
 
 test('400: exige consentimiento verdadero', async () => {
   const { res } = await probar({ cambios: { consentimientoCohabitantes: false } });
   assert.equal(res.codigo, 400);
-  assert.equal(res.cuerpo.error.codigo, 'DATOS_INVALIDOS');
+  assert.equal(res.cuerpo.error.codigo, 'DATO_INVALIDO');
 });
 
 test('409: rechaza animal fallecido', async () => {

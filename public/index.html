@@ -8,11 +8,20 @@
   <script type="module" src="/postulacion.js"></script>
 </head>
 <body>
-  <header><div class="marco"><a href="/">Adopciones municipales</a><button id="salir" type="button" hidden>Cerrar sesión</button></div></header>
+  <header>
+    <div class="marco">
+      <a href="/">Adopciones municipales</a>
+      <nav id="menu-vecino" hidden>
+        <button id="ver-catalogo" type="button">Catálogo</button>
+        <button id="ver-postulaciones" type="button">Mis postulaciones</button>
+        <button id="salir" type="button">Cerrar sesión</button>
+      </nav>
+    </div>
+  </header>
   <main class="marco">
     <section id="inicio">
       <h1>Inicia sesión</h1>
-      <p>Usa tu cuenta de vecino para elegir un animal y solicitar su adopción.</p>
+      <p>Inicia sesión con tu cuenta del núcleo para acceder al portal de tu perfil.</p>
       <form id="sesion">
         <label>RUT <input name="rut" required autocomplete="username" placeholder="Sin puntos y con guión"></label>
         <label>Clave <input name="clave" type="password" required autocomplete="current-password"></label>
@@ -55,6 +64,17 @@
       <button id="recargar" type="button" hidden>Reintentar carga</button>
     </section>
 
+    <section id="mis-postulaciones" hidden>
+      <h1>Mis postulaciones</h1>
+      <div id="lista-postulaciones"></div>
+      <div id="paginacion-postulaciones" hidden>
+        <button id="postulaciones-anterior" type="button">Anterior</button>
+        <span id="postulaciones-info-pagina"></span>
+        <button id="postulaciones-siguiente" type="button">Siguiente</button>
+      </div>
+      <button id="recargar-postulaciones" type="button" hidden>Reintentar carga</button>
+    </section>
+
     <section id="solicitud" hidden>
       <button id="volver" class="secundario" type="button">Volver al catálogo</button>
       <h1 id="titulo" tabindex="-1">Solicitud de adopción</h1>
@@ -81,7 +101,7 @@
               <select name="tieneOtrasMascotas" required><option value="">Selecciona</option><option value="si">Sí</option><option value="no">No</option></select>
             </label>
           </div>
-          <label>Motivo de adopción <textarea name="motivoAdopcion" rows="4" required></textarea></label>
+          <label>Motivo de adopción <textarea name="motivoAdopcion" rows="4" maxlength="1000" required></textarea></label>
           <label class="consentimiento"><input name="consentimientoCohabitantes" type="checkbox" required>
             <span>Declaro que las personas mayores de edad que viven conmigo han dado su consentimiento explícito para esta solicitud (Ley 21.719).</span>
           </label>
